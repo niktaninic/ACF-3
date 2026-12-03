@@ -19,6 +19,8 @@ local function StartCookoff(Entity, BurnTime)
 
 	Entity.Burning = Clock.CurTime + BurnTime
 
+	Entity:SetNWFloat("Cookoff", math.max(Entity:SumRounds("PropMass"), 0.01)) -- How much propellant is burning, the clients scale the fire by it
+
 	local Interval = 0.01 + Entity.BulletData.RoundVolume ^ 0.5 / 100
 
 	TimerCreate("ACF Crate Cookoff " .. Entity:EntIndex(), Interval, 0, function()
@@ -34,6 +36,7 @@ function CookoffCrate(Entity)
 
 		Entity.Burning = nil
 
+		Entity:SetNWFloat("Cookoff", 0)
 		Entity:Detonate()
 	elseif Entity.RoundData then -- Spew bullets out everywhere
 		local BulletData, RoundData = Entity:PeekRound()
@@ -106,13 +109,13 @@ function ENT:Detonate(VisualOnly)
 	self.Exploding = true
 
 	local Position   = self:LocalToWorld(self:OBBCenter() + VectorRand() * self:GetSize() * 0.5) -- Random position within the crate
-	local BulletData = self.BulletData
 	local Rounds     = math.max(self.Ammo, 1)
-	local Filler     = self:SumRounds("FillerMass") / Rounds -- Averaged, overridden rounds can carry more or less
+	local Filler     = self:SumRounds("FillerMass") / Rounds -- Averaged over the kinds of rounds left
 	local Propellant = self:SumRounds("PropMass") / Rounds
 	local AmmoPower  = self.Ammo ^ 0.7 -- Arbitrary exponent to reduce ammo-based explosive power
 	local Explosive  = (Filler + Propellant * (ACF.PropImpetus / ACF.HEPower)) * AmmoPower
-	local FragMass   = BulletData.ProjMass or Explosive * 0.5
+	local MeanProj   = self.Ammo > 0 and self:SumRounds("ProjMass") / Rounds or self.BulletData.ProjMass
+	local FragMass   = MeanProj or Explosive * 0.5
 	local DmgInfo    = Objects.DamageInfo(self.Attacker or self, self.Inflictor)
 
 	ACF.KillChildProps(self, Position, Explosive)

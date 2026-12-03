@@ -89,8 +89,6 @@ net.Receive("ACF_PredictedBullet", function()
 	local Old = Bullets[Index]
 
 	if Old and Old ~= Bullet then
-		if IsValid(Old.Tracer) then Old.Tracer:Finish() end
-
 		Old.Removed = true
 
 		if IsValid(Old.Effect) then
@@ -265,7 +263,13 @@ end
 hook.Add("ACF_OnTick", "ACF_ManageBulletEffects", function(_, DeltaTime)
 	ExpirePredictions()
 
-	for _, Bullet in pairs(Bullets) do
-		BulletFlight(Bullet, DeltaTime)
+	for Index, Bullet in pairs(Bullets) do
+		-- Effect got removed without its Think cleaning up
+		if not IsValid(Bullet.Effect) then
+			Bullet.Removed = true
+			Bullets[Index] = nil
+		else
+			BulletFlight(Bullet, DeltaTime)
+		end
 	end
 end)

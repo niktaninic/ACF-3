@@ -126,7 +126,7 @@ do -- ACF global vars
 	ACF.DefineSetting("NameAndShame",         true,   "Console messages for failed legality checks have been %s.", ACF.BooleanDataCallback(), false)
 	ACF.DefineSetting("CostLimitGround",      500,    "Ground vehicle cost limit has been set to %s.", ACF.FloatDataCallback(0, 5000, 0), 0)
 	ACF.DefineSetting("CostLimitAir",         200,    "Aircraft cost limit has been set to %s.", ACF.FloatDataCallback(0, 2000, 0), 0)
-	ACF.DefineSetting("MaxArmorVolumeAir",    32000,  "Aircraft max armor volume has been set to %s.", ACF.FloatDataCallback(0, 100000, 0), 0)
+	ACF.DefineSetting("MaxArmorVolumeAir",    44000,  "Aircraft max armor volume has been set to %s.", ACF.FloatDataCallback(0, 100000, 0), 0)
 	ACF.DefineSetting("VehicleLegalChecks",   true,   "Legality checks for vehicles has been %s.", ACF.BooleanDataCallback(), false)
 	ACF.DefineSetting("LegalityDetours",      true,   "Legality detours have been %s.", ACF.BooleanDataCallback(), false)
 
@@ -139,30 +139,14 @@ do -- ACF global vars
 
 	ACF.BlastAreaCoef = 1 / 264.7 -- Multiplier used to scale HE blast area against an entity's surface area. Kept separate from the convex armor health coefficient.
 
-	ACF.DefineSetting("HealthCoef",           1,       "Health coefficient has been set to %.2f.", ACF.FloatDataCallback(0.01, 2, 2))
-
-	if SERVER then
-		-- Meant to be 1 by default. FCVAR_ARCHIVE and its consequences...
-		hook.Add("ACF_OnLoadPersistedData", "ACF HealthCoef Migration", function()
-			if ACF.GetServerData("HealthCoef") == 0.1 then ACF.SetServerData("HealthCoef", 1) end
-		end)
-	end
-
-	ACF.DefineSetting("ArmorCoef",           1,      "Armor coefficient has been set to %.2f.", ACF.FloatDataCallback(0.01, 2, 2))
-
-	ACF.DefineSetting("DamageCoef",           1,      "Damage coefficient has been set to %.2f.", ACF.FloatDataCallback(0.01, 1000, 2))
-
-	ACF.DefineSetting("DamageBlastCoef",      0.1,      "Blast damage coefficient has been set to %.2f.", ACF.FloatDataCallback(0.01, 1000, 2))
-
 	ACF.PenetrationFeatherExponent = 2 -- Feathers convex health loss against how much of the plate's thickness was actually traversed
 
 	ACF.FuelRate = 15 -- Multiplier for fuel usage, 1.0 is approx real world
 	ACF.DefineSetting("FuelFactor",           1,      "Fuel rate multiplier has been set to a factor of %.2f.", ACF.FactorDataCallback("FuelRate", 0.01, 2, 2))
 
-	ACF.MaxExplosiveConvexVolume = 10000 -- Maximum convex volume (in^3) that can be assigned an explosive armor material
-	ACF.MinExplosiveConvexVolume = 100   -- Minimum convex volume (in^3) that can be assigned an explosive armor material
-	ACF.MinimumMass          = 0.1   -- The minimum amount of mass that can be set on an entity
-	ACF.DefineSetting("MaxThickness",         300,    nil, ACF.FloatDataCallback(0.01, 5000, 0))
+	ACF.MaxExplosiveConvexVolume 	= 10000 -- Maximum convex volume (in^3) that can be assigned an explosive armor material
+	ACF.MinExplosiveConvexVolume 	= 100   -- Minimum convex volume (in^3) that can be assigned an explosive armor material
+	ACF.MinimumMass          		= 0.1   -- The minimum amount of mass that can be set on an entity
 
 	ACF.DefineSetting("SmokeWind",            20,     "Wind smoke multiplier has been set to a factor of %.2f.", ACF.FloatDataCallback(0, 1000, 2))
 
@@ -293,8 +277,8 @@ do -- ACF global vars
 	ACF.AmmoMaxLength        = 192 -- Defines the highest possible length of ammo crates for the X axis (length), in gmu
 	ACF.AmmoMaxWidth         = 96 -- Defines the highest possible width of ammo crates for the Y and Z axes (width/height), in gmu
 	ACF.MaxRoundsDrawn       = 30 -- Most rounds an ammo crate draws
-	ACF.MaxOverrideTypes     = 4 -- Most distinct round types an ammo crate can hold besides its own
-	ACF.ProfileBits          = math.ceil(math.log(ACF.MaxOverrideTypes + 1, 2)) -- Bits to network a round profile, 0 for the crate's own
+	ACF.MaxRoundKinds        = 5 -- Most distinct rounds an ammo crate can hold
+	ACF.ProfileBits          = math.ceil(math.log(ACF.MaxRoundKinds, 2)) -- Bits to network a kind index minus one
 	ACF.AmmoSupplyColor      = Color(255, 255, 0, 10) -- The color to use for the ammo supply effect
 	ACF.PropImpetus          = 1300 -- Muzzle energy in kJ per kg of propellant at full efficiency
 	ACF.PDensity             = 0.75 -- Propellant loading density in g/cm^3
@@ -326,7 +310,10 @@ do -- ACF global vars
 	ACF.CopperDensity        = 8.96e-3	-- kg/cm^3
 	ACF.TungstenDensity		 = 19.25e-3	-- kg/cm^3
 	ACF.TungstenCarbideDensity = 12.5e-3 -- kg/cm^3, as in real penetrator cores
-	ACF.CarbideCorePenFactor   = 1.69 -- Carbide core penetration over steel AP
+	ACF.SteelPenSizeScale      = 1.67 -- Steel shot diameter in cm its penetration scales with, as tanh(diameter / this)
+	ACF.CarbideCorePenFactor   = 1.66 -- Carbide core penetration over the steel formula, approached by large cores
+	ACF.CarbideCoreSizeScale   = 1.9 -- Core diameter in cm the factor scales with, as tanh(diameter / this)
+	-- Fitted weighting the 2cm Pzgr.40 over the modern small APDS rounds; weighting those instead gives 1.91 and 3
 
 	-- Mass of pointed AP shot over a full diameter cylinder
 	ACF.APNoseFactor         = 0.84
@@ -390,7 +377,9 @@ do -- ACF global vars
 
 	-- Crew
 	-- Total efficiency = clamp(CommanderEff * CommanderCoef + SelfEff * SelfCoef, FallBackCoef, 1)
-	ACF.DefineSetting("CrewFallbackCoef", 0.1, nil, ACF.FloatDataCallback(0.1, 1, 2)) -- Minimum possible efficiency
+	ACF.CrewFallbackCoef = 0.1 -- Minimum possible efficiency, becomes 1 when crew is not required
+	ACF.DefineSetting("CrewRequired", true, "Crew requirement has been %s.", ACF.BooleanDataCallback(function(Value) ACF.CrewFallbackCoef = Value and 0.1 or 1 end), false)
+	ACF.DefineSetting("CrewMoraleDeathEnabled", true, "Morale deaths have been %s.", ACF.BooleanDataCallback(), false)
 	ACF.CrewCommanderCoef 	= 0.3	-- Portion of a crew's efficiency the commander provides
 	ACF.CrewSelfCoef 		= 1.0	-- Portion of a crew's efficiency they provide
 
@@ -412,7 +401,7 @@ do -- ACF global vars
 
 	ACF.CrewRegenFraction	= 0.05	-- Fraction of max health a living, non-full-health crew member regenerates roughly every 10 seconds
 
-	ACF.CrewFatalDeathCount	= 4		-- Number of currently-dead crew on a contraption before the vehicle is destroyed
+	ACF.CrewMoraleDeathCount	= 4		-- Number of currently-dead crew on a contraption before the vehicle is destroyed
 
 	ACF.CrewSpaceLengthMod 	= 0.425	-- Changes contribution of shell length to ideal crew space
 	ACF.CrewSpaceCaliberMod = 1.0	-- Changes contribution of shell caliber to ideal crew space
@@ -461,14 +450,22 @@ do -- ACF global vars
 	ACF.DefineSetting("TorqueMult", 2.5, "Arbitrary torque multiplier has been set to a factor of %.2f. Stopgap measure until a future engine update.", ACF.FloatDataCallback(0, 10, 2))
 	ACF.MinGearRatio       = -10 -- The minimum value that a gear's ratio can be set to
 	ACF.MaxGearRatio       = 10 -- The maximum value that a gear's ratio can be set to
-	ACF.MinCVTRatio        = 1 -- The minimum value that a CVT's ratio can be set to
-	ACF.MaxCVTRatio        = 100 -- The maximum value that a CVT's ratio can be set to
-	ACF.MinGearRatioLegacy = -1 -- The minimum value that a gear's ratio can be set to (legacy)
-	ACF.MaxGearRatioLegacy = 1 -- The maximum value that a gear's ratio can be set to (legacy)
+	ACF.MinCVTRatio        = 1 -- The minimum value that a CVT's ratio can be set to (realistic)
+	ACF.MaxCVTRatio        = 100 -- The maximum value that a CVT's ratio can be set to (realistic)
+	ACF.MinCVTRatioLegacy  = 0.01 -- The minimum value that a CVT's ratio can be set to (legacy)
+	ACF.MaxCVTRatioLegacy  = 1 -- The maximum value that a CVT's ratio can be set to (legacy)
+	ACF.MinGearRatioLegacy = -10 -- The minimum value that a gear's ratio can be set to (legacy), 1 / the smallest realistic ratio
+	ACF.MaxGearRatioLegacy = 10 -- The maximum value that a gear's ratio can be set to (legacy), 1 / the smallest realistic ratio
+	ACF.GearRatioDecimals  = 5 -- Stored precision of gear ratios, enough for realistic ratios to survive inversion
 end
 
 do -- ACF Particles
 	game.AddParticles("particles/acf_muzzleflashes.pcf")
+	game.AddParticles("particles/acf_explosions.pcf")
+	game.AddParticles("particles/acf_tracers.pcf")
+	game.AddParticles("particles/acf_cookoff.pcf")
+	game.AddParticles("particles/acf_smoke.pcf")
+	game.AddParticles("particles/acf_impacts.pcf")
 	game.AddParticles("particles/explosion1.pcf")
 	game.AddParticles("particles/rocket_motor.pcf")
 end
@@ -558,6 +555,10 @@ do -- Player loaded hook
 		util.AddNetworkString("ACF_PlayerLoaded")
 
 		net.Receive("ACF_PlayerLoaded", function(_, Player)
+			if Player.ACF_PlayerLoaded then return end
+
+			Player.ACF_PlayerLoaded = true
+
 			hook.Run("ACF_OnLoadPlayer", Player)
 		end)
 	else

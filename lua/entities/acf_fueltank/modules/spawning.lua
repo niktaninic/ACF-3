@@ -3,6 +3,7 @@ local Classes     = ACF.Classes
 local WireLib     = WireLib
 local ActiveTanks = ACF.FuelTanks
 local Fuel        = ACF.Mobility.Fuel
+local ENTITY      = FindMetaTable("Entity")
 
 local TANK_MATERIAL = "models/props_canal/metalcrate001d"
 
@@ -112,12 +113,14 @@ ACF.AddInputAction("acf_fueltank", "Active", function(Entity, Value)
 	if Entity.Active then Fuel.Notify(Entity) end
 end)
 
-function ENT:SetAmount(Amount)
-	local WasEmpty = (self.Amount or 0) <= 0
+function ENT:SetAmount(Amount, SelfTbl)
+	SelfTbl = SelfTbl or ENTITY.GetTable(self)
 
-	self.BaseClass.SetAmount(self, Amount)
+	local WasEmpty = (SelfTbl.Amount or 0) <= 0
 
-	if WasEmpty and self.Amount > 0 then Fuel.Notify(self) end
+	SelfTbl.BaseClass.SetAmount(self, Amount, SelfTbl)
+
+	if WasEmpty and SelfTbl.Amount > 0 then Fuel.Notify(self) end
 end
 
 function ENT:Enable()
@@ -170,14 +173,14 @@ do	-- NET SURFER 2.0
 
 	function ENT:InvalidateClientInfo()
 		net.Start("ACF_InvalidateFuelTankInfo")
-			net.WriteEntity(self)
+			ACF.WriteEntity(self)
 		net.Broadcast()
 	end
 
 	net.Receive("ACF_RequestFuelTankInfo", function(_, Ply)
-		local Entity = net.ReadEntity()
+		local Entity = ACF.ReadEntity()
 
-		if IsValid(Entity) then
+		if Entity and Entity:GetClass() == "acf_fueltank" then
 			local Engines = {}
 
 			if Entity.Engines and next(Entity.Engines) then
@@ -187,7 +190,7 @@ do	-- NET SURFER 2.0
 			end
 
 			net.Start("ACF_RequestFuelTankInfo")
-				net.WriteEntity(Entity)
+				ACF.WriteEntity(Entity)
 				net.WriteUInt(#Engines, 6)
 
 				if next(Engines) then

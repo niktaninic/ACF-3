@@ -93,6 +93,11 @@ function PANEL:AddField(Context, FieldName, Overrides)
 	return ACF.Menu.AddField(self, Context, FieldName, Overrides)
 end
 
+--- Adds a row to load, save and delete presets of an EntityContext's entity (see lua/acf/menu/framework/presets_cl.lua)
+function PANEL:AddPresets(Context, Options)
+	return ACF.Menu.AddPresets(self, Context, Options)
+end
+
 function PANEL:AddCheckBox(Text, ConVar)
 	local Panel = self:AddPanel("DCheckBoxLabel")
 	Panel:SetText(Text or "Checkbox")
@@ -419,6 +424,8 @@ function PANEL:AddNumberWang(Label, Min, Max, Decimals)
 	Wang:SetMinMax(Min, Max)
 	Wang:SetTall(20)
 	Wang:Dock(RIGHT)
+	-- Focusing the wang moves it after the label, which would dock the label first and squash the wang
+	Wang:SetZPos(-1)
 
 	local Text = Base:Add("DLabel")
 	Text:SetText(Label or "Text")

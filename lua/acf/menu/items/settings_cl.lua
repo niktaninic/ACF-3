@@ -191,16 +191,14 @@ do -- Serverside settings
 		Base:AddCheckBox("#acf.menu.settings.general.allow_dynamic_linking"):LinkToServerData("AllowDynamicLinking")
 			Base:AddHelp("#acf.menu.settings.general.allow_dynamic_linking_desc")
 
-		Base:AddSlider("#acf.menu.settings.general.max_thickness"):            LinkToServerData("MaxThickness")
-		Base:AddSlider("#acf.menu.settings.general.armor_factor"):             LinkToServerData("ArmorCoef")
-		Base:AddSlider("#acf.menu.settings.general.health_factor"):            LinkToServerData("HealthCoef")
-		Base:AddSlider("#acf.menu.settings.general.damage_factor"):            LinkToServerData("DamageCoef")
-		Base:AddSlider("#acf.menu.settings.general.blast_damage_factor"):      LinkToServerData("DamageBlastCoef")
 		Base:AddSlider("#acf.menu.settings.general.fuel_factor"):              LinkToServerData("FuelFactor")
 		Base:AddSlider("#acf.menu.settings.general.max_driveshaft_angle"):     LinkToServerData("MaxDriveshaftAngle")
 
-		Base:AddSlider("#acf.menu.settings.general.min_crew_efficiency"):      LinkToServerData("CrewFallbackCoef")
-		Base:AddHelp("#acf.menu.settings.general.min_crew_efficiency_desc")
+		Base:AddCheckBox("#acf.menu.settings.general.crew_required"):         LinkToServerData("CrewRequired")
+		Base:AddHelp("#acf.menu.settings.general.crew_required_desc")
+
+		Base:AddCheckBox("#acf.menu.settings.general.crew_morale_deaths"):     LinkToServerData("CrewMoraleDeathEnabled")
+		Base:AddHelp("#acf.menu.settings.general.crew_morale_deaths_desc")
 
 		Base:AddSlider("#acf.menu.settings.general.torque_multiplier"):        LinkToServerData("TorqueMult")
 			Base:AddHelp("#acf.menu.settings.general.torque_multiplier_desc")
